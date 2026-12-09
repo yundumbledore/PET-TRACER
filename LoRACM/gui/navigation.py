@@ -59,7 +59,7 @@ def home(root):
         st.markdown('[User manual](https://github.com/yundumbledore/PET-TRACER)')
     st.title('PET-TRACER')
     st.subheader('Bayesian kinetic modelling for dynamic PET')
-    st.write('Estimate kinetic parameter posteriors, adapt a pretrained consistency model, or explore Bayesian kinetic model selection.')
+    st.write('Estimate kinetic parameter posteriors, adapt a pretrained consistency model, or train a CM for Bayesian kinetic model selection.')
     st.markdown('''<style>
 [data-testid="stMainBlockContainer"] [data-testid="stImage"] img {height:180px;object-fit:contain}
 /* Stretch the welcome cards to the tallest module and anchor their buttons. */
@@ -78,14 +78,14 @@ def home(root):
             root.parent/'Assets/Welcome_CM_Workflow.png','Open CM workflow'),
            ('lora','2 · ADAPT A PRE-TRAINED CM TO A NEW SCENARIO WITH LORA','Fine-tune a pretrained consistency model with LoRA to handle a new study or protocol.',
             root.parent/'Assets/Welcome_LoRACM_Workflow.png','Open LoRACM workflow'),
-           ('selection','3 · USE CM FOR BAYESIAN KINETIC MODEL SELECTION','Run the pretrained seven-model FDG example and inspect model probabilities, kinetic posteriors and fitted TACs.',
+           ('selection','3 · USE CM FOR BAYESIAN KINETIC MODEL SELECTION','Train a CM to compare kinetic models, or explore the pretrained seven-model FDG example.',
             root.parent/'Assets/Welcome_Model_Selection_Workflow.png','Open model-selection workflow')]
     for col,(module,title,description,image,label) in zip(columns,items):
         with col:
             if image.exists():st.image(str(image),width=300)
             st.subheader(title)
             st.write(description)
-            st.caption('Use your data or simulate your own model.' if module!='selection' else 'P001, coronal slice 116. Training planned for a future release.')
+            st.caption('Use your data or simulate your own model.' if module!='selection' else 'Start with 2TC versus 2TC-D or define your own candidates.')
             if st.button(label,key='open_'+module,type='primary'):go(module)
     st.divider()
     st.subheader('The team')
@@ -98,11 +98,32 @@ def home(root):
 
 def module_overview(module):
     st.title(MODULES[module])
-    if module=='cm':
-        st.write('Train a model from random initialisation using CM, iMF or sCM, then estimate kinetic parameter posteriors and make parametric images.')
-        st.info('Start with the supplied UC Davis model, AIFs and protocol. Choose Quick installation check for a short run, or use your own data and a custom kinetic model.')
-        st.markdown('1. Define the kinetic model and acquisition protocol.\n2. Simulate labelled pairs or upload your dataset.\n3. Choose a posterior method and train the model.\n4. Predict on your own data.\n5. Inspect a TAC, parameter posteriors and an NLS reference.\n6. Create and inspect parametric images.')
+    if module == 'cm':
+        st.write('Train a posterior model from scratch, then estimate kinetic parameters and their uncertainty from dynamic PET data.')
+        st.info('The UC Davis example supplies a kinetic model, arterial input functions, and a frame schedule. Choose Quick installation check in Project defaults for a short run.')
+        training_note = 'Train from scratch with a Consistency Model (CM), Improved MeanFlow (iMF), or a Continuous-Time Consistency Model (sCM).'
     else:
-        st.write('Use low-rank adaptation to fine-tune the pretrained consistency model for a new protocol or study.')
-        st.info('UC Davis remains the default example. Reproduce its supplied paper checkpoint or follow the workflow to simulate data and fine-tune. Switch to My own project to start from your own data and kinetics.')
-        st.markdown('1. Define the kinetic model and acquisition protocol.\n2. Simulate labelled pairs or upload your dataset.\n3. Configure LoRA and fine-tune.\n4. Predict on your own data.\n5. Inspect a TAC, posteriors and an NLS reference.\n6. Create and inspect parametric images.')
+        st.write('Adapt a pretrained consistency model to a new PET study or acquisition protocol using LoRA.')
+        st.info('Start with the UC Davis example or choose My own project in Project defaults to use your own kinetics and data.')
+        training_note = 'Select the foundation checkpoint and configure LoRA to fine-tune the model on your dataset.'
+
+    st.subheader('Workflow steps')
+    steps = (
+        'Choose a kinetic model and define its parameter priors, arterial input functions, and acquisition timing.',
+        'Generate labelled time–activity curves (TACs) from the protocol or upload a dataset and validate it before training.',
+        training_note,
+        'Choose a trained checkpoint and estimate parameter posteriors for held-out simulations or measured patient curves.',
+        'Inspect a single TAC, compare its parameter posteriors with nonlinear least squares (NLS) estimates, and check the fitted curves.',
+        'Use voxel-wise predictions and the corresponding mask to create maps of kinetic parameters and their uncertainty.',
+    )
+    for page, note in zip(WORKFLOW_PAGES[module][1:7], steps, strict=True):
+        label = CM_LABELS.get(page, page) if module == 'cm' else page
+        st.markdown(f'**{label}**  \n{note}')
+
+    st.button('Open Model & protocol', type='primary', on_click=st.session_state.update,
+              args=({'workflow_page': '1 · Model & protocol'},))
+    if module == 'lora':
+        st.subheader('UC Davis demonstration')
+        st.write('Reproduce the paper’s parametric map from the supplied checkpoint, with no dataset generation or fine-tuning required.')
+        st.button('Open UC Davis demonstration', on_click=st.session_state.update,
+                  args=({'workflow_page': 'UC Davis demonstration'},))

@@ -17,6 +17,7 @@ def load_demo():
     """Preserve masked, C-order voxel identity and the original 35-frame schedule."""
     frame = pd.read_hdf(ASSETS/'P001_slice116.h5')
     mask = np.load(ASSETS/'P001_slice116_mask.npy',allow_pickle=False).astype(bool)
+    durations = frame.iloc[:,0].to_numpy(dtype=np.float64)
     times = frame.iloc[:,1].to_numpy(dtype=np.float64)
     aif = frame.iloc[:,2].to_numpy(dtype=np.float32)
     tac = frame.iloc[:,3:].to_numpy(dtype=np.float32).T.copy()
@@ -28,7 +29,7 @@ def load_demo():
         raise ValueError('Non-finite TAC, AIF or time value')
     ids = np.full(mask.shape,-1,dtype=np.int32)
     ids[mask] = np.arange(len(tac),dtype=np.int32)
-    return dict(tac=tac,aif=aif,times=times,mask=mask,ids=ids,
+    return dict(tac=tac,aif=aif,times=times,durations=durations,mask=mask,ids=ids,
                 coordinates=np.argwhere(mask),spacing=np.array([3.3,1.645]))
 
 

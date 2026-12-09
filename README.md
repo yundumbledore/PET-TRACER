@@ -12,7 +12,7 @@ The toolbox provides a local browser GUI and terminal workflows for Windows, Lin
 
 1. **Train a model from scratch.** Choose the original **Consistency Model (CM)**, **Improved MeanFlow (iMF)** or **Continuous-Time Consistency Model (sCM)**. All three learn to sample kinetic parameters conditioned on a tissue TAC and arterial input function. [Module 1 training guide](LoRACM/docs/TRAIN_CM.md)
 2. **Adapt a pre-trained CM to a new scenario with LoRA.** Use LoRACM to fine-tune a pre-trained CM for a new study or acquisition protocol.
-3. **Use CM for Bayesian kinetic model selection.** Explore model probabilities, model-conditional parameter posteriors, and forward-simulated TACs with credible bands. The current release includes a pre-trained seven-model FDG demonstration for P001 coronal slice 116; model-selection training is planned for a future release.
+3. **Train a CM for Bayesian kinetic model selection.** Compare 2TC with 2TC-D or define your own candidates. Inspect model probabilities and conditional parameter posteriors for simulated or uploaded TACs. The pre-trained seven-model P001 coronal-slice example remains available. [Module 3 guide](LoRACM/docs/MODEL_SELECTION.md)
 
 ## Get started
 

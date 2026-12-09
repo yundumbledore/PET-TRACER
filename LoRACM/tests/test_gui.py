@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 import os
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import numpy as np
 
 
@@ -25,6 +25,58 @@ class GuiTests(unittest.TestCase):
         app=AppTest.from_file(file or str(Path(__file__).resolve().parents[1]/'gui/app.py'),default_timeout=45)
         app.query_params['module']=module
         return app.run()
+
+    def test_training_and_adaptation_overviews_explain_steps_and_open_workflows(self):
+        for module, training_label in [('cm', '3 · Train a model'), ('lora', '3 · Fine-tune')]:
+            with self.subTest(module=module):
+                app = self.open_app(module)
+                self.assertEqual(app.sidebar.radio[0].value, 'Welcome')
+                self.assertTrue(any(w.value == 'Workflow steps' for w in app.subheader))
+                for label in ('1 · Model & protocol', '2 · Dataset', training_label, '4 · Predict',
+                              '5 · Single TAC & NLS', '6 · Parametric imaging'):
+                    self.assertTrue(any(f'**{label}**' in w.value for w in app.markdown), label)
+                example = [w for w in app.button if w.label == 'Open UC Davis demonstration']
+                if module == 'lora':
+                    self.assertEqual(len(example), 1)
+                    example[0].click().run()
+                    self.assertEqual(app.sidebar.radio[0].value, 'UC Davis demonstration')
+                    app.sidebar.radio[0].set_value('Welcome').run()
+                else:
+                    self.assertFalse(example)
+                next(w for w in app.button if w.label == 'Open Model & protocol').click().run()
+                self.assertEqual(app.sidebar.radio[0].value, '1 · Model & protocol')
+                self.assertFalse(list(app.exception))
+
+    def test_job_monitor_stays_on_the_launch_page_in_both_modules(self):
+        for module, dataset_page, train_page in (
+            ('cm', 'CM · Dataset', 'CM from scratch'),
+            ('lora', '2 · Dataset', '3 · Fine-tune'),
+        ):
+            with self.subTest(module=module):
+                app = self.open_app(module)
+                app.sidebar.radio[0].set_value('1 · Model & protocol').run()
+                next(w for w in app.button if w.label == 'Save and validate protocol').click().run()
+                app.sidebar.radio[0].set_value(dataset_page).run()
+
+                process = Mock(pid=1234, returncode=None)
+                process.poll.return_value = None
+                with patch('gui.jobs.subprocess', Mock(Popen=Mock(return_value=process))):
+                    generate = next(w for w in app.button if w.label in ('Generate dataset', 'Generate CM dataset'))
+                    generate.click().run()
+                self.assertFalse([w.value for w in app.error])
+                self.assertEqual(app.session_state['jobs'].origin_page, dataset_page)
+                self.assertTrue(any(w.value == 'Job monitor' for w in app.subheader))
+
+                app.sidebar.radio[0].set_value(train_page).run()
+                self.assertFalse(any(w.value == 'Job monitor' for w in app.subheader))
+                process.poll.return_value = 0
+                process.returncode = 0
+                app.sidebar.radio[0].set_value('Welcome').run()
+                self.assertFalse(any(w.value == 'Job monitor' for w in app.subheader))
+                app.sidebar.radio[0].set_value(dataset_page).run()
+                self.assertTrue(any(w.value == 'Job monitor' for w in app.subheader))
+                self.assertTrue(any('completed' in w.value for w in app.success))
+                self.assertFalse(list(app.exception))
 
     def prediction_fixture(self,mode='lora',name='scenario1'):
         workspace=Path(self.workspace.name)/('cm' if mode=='cm' else '')/'my_project'

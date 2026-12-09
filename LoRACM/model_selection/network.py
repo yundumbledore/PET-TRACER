@@ -1,6 +1,6 @@
 """Inference architecture matching the supplied V8TD epoch-1169 EMA checkpoint.
 
-No model-selection training or dataset-generation workflow is included.
+Scratch model selection uses the shared training architecture in model.py.
 """
 import numpy as np
 import torch

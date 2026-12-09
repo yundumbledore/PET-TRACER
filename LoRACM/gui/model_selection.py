@@ -16,10 +16,12 @@ from gui.imaging import picker
 from gui.navigation import go,workspace_base,project_folder,WORKFLOW_PAGES,sidebar_logo
 from gui import state as project_state
 from runtime import write_json_atomic
+from gui import selection_training
 from model_selection.core import ASSETS,MODELS,COLORS,PARAMETERS,TITLES,ACTIVE,load_demo,load_result,conditional_samples,forward_posterior
 
 model_picker=declare_component('pet_model_probability_picker',path=str(Path(__file__).parent/'model_picker'))
 DEFAULTS=dict(samples=200,steps=3,batch_size=16,sample_chunk=64,device='auto',seed=42,export_npz=False)
+OVERVIEW_PAGE = 'Workflow overview'
 
 
 @st.cache_resource(show_spinner='Loading P001 slice 116…')
@@ -47,22 +49,28 @@ def png(figure):
 
 
 @st.fragment(run_every=2)
-def job_monitor(jobs,workspace):
+def job_monitor(jobs,workspace,*,show_training=False):
     if jobs.process is None or jobs.workspace!=workspace:return
-    st.divider();st.subheader('Inference progress')
+    if jobs.label == selection_training.TRAIN_JOB_LABEL and not show_training:return
+    st.divider();st.subheader('Job progress')
     code=jobs.process.poll();progress=jobs.progress()
+    stopped=bool(jobs.stop_path and jobs.stop_path.exists())
     if code is None:
-        st.info('P001 inference is running. You can leave this page and return to the same project.')
-        if st.button('Stop inference',disabled=bool(jobs.stop_path and jobs.stop_path.exists())):jobs.stop()
-    elif code==0:st.success('Inference completed. Open Explore results in the left menu.')
-    elif jobs.stop_path and jobs.stop_path.exists():st.info('Inference stopped. Incomplete results were discarded.')
-    else:st.error('Inference did not complete. Review the saved log below.')
+        st.info(f'{jobs.label} is running. You can leave this page and return to the same project.')
+        if st.button('Stop job',disabled=stopped):jobs.stop()
+    elif stopped and (code != 0 or (progress and progress.get('state') == 'stopped')):
+        st.info('Job stopped. Any checkpoints from completed training epochs are available.')
+    elif code==0:st.success(f'{jobs.label} completed.')
+    else:st.error('Job did not complete. Review the saved log below.')
     if progress:
-        st.progress(min(1.,progress['completed']/max(1,progress['total'])),text=f"{progress['completed']:,} / {progress['total']:,} voxels")
+        count=f"{progress['completed']:,} / {progress['total']:,} {progress.get('unit','items')}"
+        st.progress(min(1.,progress['completed']/max(1,progress['total'])),text=f"{progress.get('stage','Progress')} · {count}")
+        if 'epoch' in progress:
+            st.caption(f"Epoch {progress['epoch']} / {progress['epochs']} · {progress.get('phase','Finished')}")
         st.caption(f"Device: {progress.get('device','preparing')} · {progress.get('elapsed_seconds',0):.0f} seconds")
-    with st.expander('Inference log',expanded=code not in (None,0)):
+    with st.expander('Job log',expanded=code not in (None,0) and not stopped):
         st.text(jobs.tail())
-        st.download_button('Download inference log',jobs.full_log(),file_name=jobs.log_path.name)
+        st.download_button('Download job log',jobs.full_log(),file_name=jobs.log_path.name)
     if code is not None and st.session_state.get('_selection_finished_pid')!=jobs.process.pid:
         st.session_state['_selection_finished_pid']=jobs.process.pid;st.rerun()
 
@@ -188,6 +196,36 @@ def explore(workspace):
             st.caption('Full posterior arrays remain on disk: '+str(folder/'posteriors.npy'))
 
 
+def render_overview():
+    st.title('Bayesian Model Selection')
+    st.write('Train a consistency model (CM) to compare 2TC and 2TC-D or your own candidates. The pretrained P001 demo explores the manuscript example.')
+    train_notes = (
+        'Choose kinetic models and set which parameters are free or fixed.',
+        'Set uniform priors, measurement noise, the frame schedule, and arterial inputs.',
+        'Choose the network, epochs, batch size, and compute device.',
+        'Review your setup, generate simulated training data, and train the CM.',
+        'Simulate a TAC with known parameters and compare the truth with the predicted posteriors.',
+        'Predict model probabilities and parameter posteriors from the bundled liver voxel or your own paired TAC/AIF data.',
+    )
+    demo_notes = (
+        'Preview the seven-model FDG example for P001 coronal slice 116.',
+        'Choose the number of posterior draws, reverse sampling steps, batch size, and device.',
+        'Run the supplied checkpoint on the full P001 slice.',
+        'Explore the model-selection map, voxel-wise posteriors, and simulated TACs.',
+    )
+    left, right = st.columns(2, gap='large')
+    workflows = (
+        (left, 'Train a new CM', selection_training.PAGES, train_notes, 'Open training workflow'),
+        (right, 'Explore the pretrained P001 demo', WORKFLOW_PAGES['selection'], demo_notes, 'Open the P001 demonstration'),
+    )
+    for column, title, pages, notes, label in workflows:
+        with column:
+            st.subheader(title)
+            for page, note in zip(pages, notes):
+                st.markdown(f'**{page}**  \n{note}')
+            st.button(label, on_click=st.session_state.update, args=({'selection_page': pages[0]},))
+
+
 def render(root,jobs):
     with st.sidebar:
         sidebar_logo(root);st.caption('Bayesian Model Selection')
@@ -196,9 +234,17 @@ def render(root,jobs):
         if not re.fullmatch(r'[A-Za-z0-9_-]+',name):st.error('Use letters, digits, underscores or hyphens.');st.stop()
         st.query_params['project']=name
         workspace=project_folder(workspace_base(root),name,'selection')
-        page=st.radio('Model-selection workflow',WORKFLOW_PAGES['selection'],key='selection_page')
-        st.caption('Pretrained P001 demonstration. Training will be added in a future release.')
+        pages=[OVERVIEW_PAGE, *selection_training.PAGES, *WORKFLOW_PAGES['selection']]
+        st.caption('Train a CM or open the seven-model P001 demonstration.')
+        page=st.radio('Model-selection workflow',pages,key='selection_page')
         with st.expander('Project folder'):st.code(str(workspace),language='text')
+    if page == OVERVIEW_PAGE:
+        render_overview()
+        return
+    if page in selection_training.PAGES:
+        selection_training.render(root,jobs,workspace,page)
+        job_monitor(jobs,workspace,show_training=page == selection_training.TRAIN_PAGE)
+        return
     settings_file=workspace/'inference_settings.json'
     cfg=dict(DEFAULTS)
     if settings_file.exists():cfg.update(json.loads(settings_file.read_text(encoding='utf-8')))
@@ -209,7 +255,7 @@ def render(root,jobs):
         st.image(str(ASSETS/'preview.png'),width=700)
         st.caption('Reference output from the supplied trained model. New inference runs have Monte Carlo variation.')
         st.dataframe(pd.DataFrame({'Index':range(7),'Candidate model':MODELS}),hide_index=True)
-        st.write('Use the left menu to configure sampling, run inference and explore the results. This release includes P001 slice 116 only; training and additional subjects are planned.')
+        st.write('Use the demonstration pages to configure sampling, run inference and explore this slice. The Train pages use separate checkpoints and settings.')
     elif page=='2 · Inference settings':
         project_state.context(workspace,'Selection settings')
         a,b,c=st.columns(3)

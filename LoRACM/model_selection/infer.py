@@ -1,4 +1,4 @@
-"""Run the supplied V8TD P001 demo. No training workflow is included."""
+"""Run the supplied pretrained V8TD P001 demonstration."""
 import argparse
 from pathlib import Path
 import sys

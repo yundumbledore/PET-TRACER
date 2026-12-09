@@ -59,7 +59,7 @@ def write_json(target, config):
 
 def launch(label, args, run=None):
     try:
-        st.session_state.jobs.start(label,args,workspace)
+        st.session_state.jobs.start(label, args, workspace, origin_page=page)
         if run is not None: st.session_state.active_run=str(run)
         st.success(f'{label} started. Progress appears below.')
         return True
@@ -308,7 +308,8 @@ elif page == 'UC Davis demonstration':
 @st.fragment(run_every=2)
 def monitor():
     jobs = st.session_state.jobs
-    if jobs.process is not None and jobs.workspace==workspace:
+    if (jobs.process is not None and jobs.workspace == workspace
+            and getattr(jobs, 'origin_page', None) == page):
         st.divider(); st.subheader('Job monitor')
         code = jobs.process.poll()
         if code is None:
@@ -343,7 +344,7 @@ def monitor():
     if not (displayed_run/'metrics.csv').exists() and st.session_state.get('active_run') and workspace in Path(st.session_state.active_run).parents:
         displayed_run=Path(st.session_state.active_run)
     metrics_path = displayed_run/'metrics.csv'
-    if metrics_path.exists() and page in ('3 · Fine-tune','CM from scratch','UC Davis demonstration'):
+    if metrics_path.exists() and page in ('3 · Fine-tune', 'CM from scratch'):
         metrics = pd.read_csv(metrics_path)
         if len(metrics):
             st.subheader('Training progress')

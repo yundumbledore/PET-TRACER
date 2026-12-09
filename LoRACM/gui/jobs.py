@@ -19,6 +19,7 @@ class Jobs:
         self.log_path = None
         self.label = None
         self.workspace = None
+        self.origin_page = None
         self.progress_path = None
         self.stop_path = None
         self.arguments = []
@@ -26,7 +27,7 @@ class Jobs:
     def running(self):
         return self.process is not None and self.process.poll() is None
 
-    def start(self, label, arguments, workspace):
+    def start(self, label, arguments, workspace, *, origin_page=None):
         if self.running():
             raise ValueError('A job is already running; wait or stop it first')
         folder = Path(workspace)/'jobs'
@@ -35,6 +36,7 @@ class Jobs:
         self.log_path = folder/(stamp+'.log')
         self.label = label
         self.workspace = Path(workspace)
+        self.origin_page = origin_page
         self.progress_path = folder/(stamp+'.progress.json')
         self.stop_path = folder/(stamp+'.stop')
         executable=Path(sys.executable)

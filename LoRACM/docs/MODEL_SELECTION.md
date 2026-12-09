@@ -1,8 +1,27 @@
 # Bayesian kinetic model selection
 
-This module releases **pretrained inference and the interactive viewer**. Model-selection dataset generation, priors and training workflows are not included. They are planned for a future release.
+Module 3 has two workflows in the sidebar. The **Train** pages generate supervised simulations, train a new CM, and predict on individual or uploaded curves. The **P001 demonstration** pages use the manuscript's original seven-model checkpoint.
 
-## Included demonstration
+## Train your own model-selection CM
+
+1. **Candidate models**. Start with reversible **2TC** and **2TC-D**, or choose other built-in compartment models. Select free parameters within each candidate and give fixed parameters their values. Set `delay_min` to a fixed zero to omit delay. For a custom candidate, provide a self-contained local Python file with the same batched `PARAMETER_NAMES`, `STATE_SIZE`, `rhs` and `observe` interface as the downloadable example. The input to the plugin is the delay-adjusted AIF. For 2TC-D, the portal contribution is generated from that arterial curve by first-order transit.
+2. **Priors & training data**. Set a uniform range for each free parameter. Draws are independent and candidate counts are equal, giving a uniform model prior. The default is 4,000 training, 500 validation and 100 test curves **per candidate**. The simulation uses the P001 35-frame schedule and AIF, log-normal measurement noise with amplitude 3–7 and actual frame durations, and the FDG half-life. To change the schedule or include multiple arterial input curves, upload a CSV with `time_min,duration_min,aif` and optional `aif_<name>` columns. The simulator samples the supplied AIF curves with equal probability. Use representative AIFs and priors for your experiment.
+3. **Training settings**. Edit the compact 1D U-Net (four channel widths of 32 and a linear embedding of width 64 by default), epochs, batch size, learning rate, and CM settings. Choose CUDA, MPS or CPU, or let Auto choose. The default is 30 epochs. For a quick installation check, reduce the curve counts, epochs and batch size together.
+4. **Train CM**. Review the saved configuration, then generate the dataset and train from random initialization. The monitor shows progress and logs. Each run preserves its own model definitions, priors, protocol, dataset, scaling statistics and checkpoints. The best checkpoint is chosen by validation consistency loss. The small default is a workflow demonstration.
+5. **Simulation analysis**. Select a true model, an AIF and one parameter set, then choose measurement-noise amplitude and a seed. Run the trained model and view the TAC, model probabilities, and model-conditional parameter posteriors. The truth is marked on the corresponding conditional plots when that model receives posterior draws.
+6. **Predict from data**. Use the bundled P001 healthy-liver voxel at **x=80, y=318** with its measured arterial input, or upload a paired TAC/AIF CSV. The bundled voxel is offered with its original acquisition schedule. Each `curve_id` can have its own AIF. Frame times, order and activity units should match the training settings. `duration_min` is optional; if supplied, it must also match. The GUI provides a complete example with the saved training schedule.
+
+Example upload layout (the GUI download contains all frames):
+
+```csv
+curve_id,time_min,duration_min,tac,aif
+voxel_1,0.0416666667,0.0833333333,0.0,0.0
+voxel_1,0.125,0.0833333333,12.5,3.8
+```
+
+Both prediction pages save posterior draws by curve and report the fraction assigned to each model. Inspect any candidate's conditional parameter posterior with its median and 95% equal-tailed credible interval. Only the selected model’s free parameters are available as posterior draws. Other coordinates are padded with zero and fixed values are recorded in the run setup. Predictions and checkpoints stay in the Module 3 project folder.
+
+## Included manuscript demonstration
 
 - FDG subject **P001, coronal slice 116**.
 - 35 measured frames and **83,608 foreground voxel TACs**.
@@ -10,7 +29,7 @@ This module releases **pretrained inference and the interactive viewer**. Model-
 - Model indices: **0 = 0TC**, **1 = 1TC**, **2 = 1TC-Dual**, **3 = 2TC**, **4 = 2TC-Dual**, **5 = 3TC**, **6 = 3TC-Dual**.
 - A slice-only mask extracted from `P001_mask.npy[:, 116, :]`, preserving C-order masked-voxel identity. The full volume is unnecessary for this demo.
 
-Only this subject/slice is enabled in the current GUI. Other subjects and custom protocols will be added later. The model's learned posterior depends on its simulation distribution; anatomical plausibility does not establish physiological ground truth.
+The pretrained demonstration uses this subject and slice. The training workflow above supports custom protocols and uploaded TACs. The model's learned posterior depends on its simulation distribution; anatomical plausibility does not establish physiological ground truth.
 
 ## Browser workflow
 
@@ -71,6 +90,4 @@ The included asset manifest records checkpoint, config, TAC and mask hashes. No 
 
 ## Scope of the release
 
-The seven model definitions and decoder are included because inference and forward checks need them. The original notebook's ipympl desktop dashboard is reimplemented as browser components; it does not require a Jupyter server. Neither the model-selection trainer nor simulator/prior code is released by this module.
-
-The original CM posterior-estimation and LoRACM training modules continue to support the UC Davis example, user-supplied labelled data and custom kinetic models. This fixed P001 demonstration does not expand those models' transfer-validation claims.
+The browser viewer reimplements the original notebook's ipympl desktop dashboard and requires no Jupyter server. Scratch training reuses the toolbox's discrete consistency objective and trains on the protocol specified in the project. The pretrained P001 results use the checkpoint and scaling supplied with the manuscript example.
