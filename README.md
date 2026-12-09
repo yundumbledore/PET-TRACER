@@ -27,8 +27,8 @@ python launch_gui.py
 ## Research, support, and licence
 
 - *Generative Consistency Models for Estimation of Kinetic Parametric Image Posteriors in Total-Body PET*. [IEEE Transactions on Medical Imaging](https://ieeexplore.ieee.org/abstract/document/11517565).
-- *A General-Purpose Adaptable Foundation Model for Total-Body PET Kinetic Modelling*. Manuscript in preparation;
-- *Generative Consistency Models for Bayesian Kinetic Model Selection in PET*. Manuscript in preparation;
+- *A General-Purpose Adaptable Foundation Model for Total-Body PET Kinetic Modelling*. [Under Review at IEEE Transactions on Medical Imaging](https://arxiv.org/pdf/2610.41093)
+- *Generative Consistency Models for Bayesian Kinetic Model Selection in PET*. [Under Review at IEEE Transactions on Medical Imaging](https://arxiv.org/pdf/2611.12235)
 
 **Team:** Yun Zhao and Steven Meikle (The University of Sydney, Australia), Andrew Reader (King’s College London, UK), and Yanan Fan (CSIRO Technology, Australia).
 
