@@ -6,15 +6,15 @@
 
 PET-TRACER uses generative models to estimate kinetic parameter posteriors, create parametric images, and perform Bayesian kinetic model selection from dynamic PET time–activity curves (TACs) and input functions.
 
-The toolbox provides a local browser GUI and terminal workflows for Windows, Linux, and Apple Silicon macOS. Computation supports NVIDIA CUDA and Apple MPS, with CPU as a fallback. iMF and sCM training use CUDA or CPU.
+The toolbox provides a local browser GUI and terminal workflows for Windows, Linux, and Apple Silicon macOS. Computation supports NVIDIA CUDA and Apple MPS, with CPU as a fallback.
 
 ## Three functions
 
 ![PET-TRACER graphical interface showing model training, LoRA adaptation and Bayesian kinetic model selection](Assets/PET-TRACER_GUI.jpg)
 
-1. **Train a model from scratch.** Choose the original **Consistency Model (CM)**, **Improved MeanFlow (iMF)** or **Continuous-Time Consistency Model (sCM)**. All three learn to sample kinetic parameters conditioned on a tissue TAC and arterial input function. [Module 1 training guide](LoRACM/docs/TRAIN_CM.md)
+1. **Train a model from scratch.** Choose from 3 generative diffusion models **Consistency Model (CM)**, **Improved MeanFlow (iMF)** and **Continuous-Time Consistency Model (sCM)**. They learn to sample kinetic parameters conditioned on a tissue TAC and arterial input function. [Module 1 training guide](LoRACM/docs/TRAIN_CM.md)
 2. **Adapt a pre-trained CM to a new scenario with LoRA.** Use LoRACM to fine-tune a pre-trained CM for a new study or acquisition protocol.
-3. **Train a CM for Bayesian kinetic model selection.** Compare 2TC with 2TC-D or define your own candidates. Inspect model probabilities and conditional parameter posteriors for simulated or uploaded TACs. The pre-trained seven-model P001 coronal-slice example remains available. [Module 3 guide](LoRACM/docs/MODEL_SELECTION.md)
+3. **Train a CM for Bayesian kinetic model selection.** Train a generative diffusion model to do Bayesian model selection. As a demonstration, the default chooses from 2TC and 2TC-D given observed TAC and arterial input function. You can define your own candidate models. A demonstration of choosing from 7 competing models from FDG TB-PET is available in this module. [Module 3 guide](LoRACM/docs/MODEL_SELECTION.md)
 
 ## Get started
 
