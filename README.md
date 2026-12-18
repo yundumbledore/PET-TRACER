@@ -14,7 +14,7 @@ The toolbox provides a local browser GUI and terminal workflows for Windows, Lin
 
 1. **Train a model from scratch.** Choose from 3 generative diffusion models **Consistency Model (CM)**, **Improved MeanFlow (iMF)** and **Continuous-Time Consistency Model (sCM)**. They learn to sample kinetic parameters conditioned on a tissue TAC and arterial input function. [Module 1 training guide](LoRACM/docs/TRAIN_CM.md)
 2. **Adapt a pre-trained CM to a new scenario with LoRA.** Use LoRACM to fine-tune a pre-trained CM for a new study or acquisition protocol.
-3. **Train a CM for Bayesian kinetic model selection.** Train a generative diffusion model to do Bayesian model selection. As a demonstration, the default chooses from 2TC and 2TC-D given observed TAC and arterial input function. You can define your own candidate models. A demonstration of choosing from 7 competing models from FDG TB-PET is available in this module. [Module 3 guide](LoRACM/docs/MODEL_SELECTION.md)
+3. **Train a CM for Bayesian kinetic model selection.** Train a generative diffusion model to do Bayesian model selection. As a demonstration, the default chooses from 2TC and 2TC-D given an observed TAC and arterial input function. You can define your own candidate models. A demonstration of choosing from 7 competing models from FDG TB-PET is available in this module. [Module 3 guide](LoRACM/docs/MODEL_SELECTION.md)
 
 ## Get started
 
